@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "project": "axiom-sat",
   "title": "Axiom SAT learning resources",
-  "fetchedAt": "2026-12-06T12:16:21.105Z",
-  "attemptedAt": "2026-12-06T12:16:06.633Z",
+  "fetchedAt": "2026-12-07T13:54:07.252Z",
+  "attemptedAt": "2026-12-07T13:53:52.321Z",
   "status": "live",
   "errors": [],
   "excludedSeeds": [],
@@ -43,20 +43,20 @@
         "statistics",
         "visualization"
       ],
-      "stars": 3369,
-      "forks": 1630,
-      "pushedAt": "2026-12-06T12:01:43.000Z",
+      "stars": 3371,
+      "forks": 1631,
+      "pushedAt": "2026-12-07T12:56:38.000Z",
       "license": null,
       "category": "mathematics",
       "sourceQuery": "topic:mathematics",
-      "fetchedAt": "2026-12-06T12:16:09.424Z",
+      "fetchedAt": "2026-12-07T13:53:55.259Z",
       "provenance": "github",
       "stale": false,
       "sourceQueries": [
         "topic:mathematics"
       ],
       "score": 87.64,
-      "reason": "Mathematics and visualization resource; 3369 GitHub stars."
+      "reason": "Mathematics and visualization resource; 3371 GitHub stars."
     },
     {
       "id": 4528770,
@@ -71,20 +71,20 @@
         "jsxgraph",
         "mathematics"
       ],
-      "stars": 1513,
+      "stars": 1516,
       "forks": 221,
-      "pushedAt": "2026-12-04T11:55:27.000Z",
+      "pushedAt": "2026-12-07T09:43:32.000Z",
       "license": "LGPL-3.0",
       "category": "mathematics",
       "sourceQuery": "topic:mathematics",
-      "fetchedAt": "2026-12-06T12:16:09.424Z",
+      "fetchedAt": "2026-12-07T13:53:55.259Z",
       "provenance": "github",
       "stale": false,
       "sourceQueries": [
         "topic:mathematics"
       ],
-      "score": 85.85,
-      "reason": "Mathematics and visualization resource; 1513 GitHub stars."
+      "score": 85.9,
+      "reason": "Mathematics and visualization resource; 1516 GitHub stars."
     },
     {
       "id": 100203010,
@@ -106,13 +106,13 @@
       "license": "MIT",
       "category": "mathematics",
       "sourceQuery": "topic:mathematics",
-      "fetchedAt": "2026-12-06T12:16:09.424Z",
+      "fetchedAt": "2026-12-07T13:53:55.259Z",
       "provenance": "github",
       "stale": false,
       "sourceQueries": [
         "topic:mathematics"
       ],
-      "score": 83.98,
+      "score": 83.96,
       "reason": "Mathematics and visualization resource; 1856 GitHub stars."
     },
     {
@@ -135,13 +135,13 @@
       "license": "Unlicense",
       "category": "mathematics",
       "sourceQuery": "topic:mathematics",
-      "fetchedAt": "2026-12-06T12:16:09.424Z",
+      "fetchedAt": "2026-12-07T13:53:55.259Z",
       "provenance": "github",
       "stale": false,
       "sourceQueries": [
         "topic:mathematics"
       ],
-      "score": 80.52,
+      "score": 80.5,
       "reason": "Mathematics and visualization resource; 505 GitHub stars."
     },
     {
@@ -177,7 +177,7 @@
       "license": "MIT",
       "category": "mathematics",
       "sourceQuery": "topic:mathematics",
-      "fetchedAt": "2026-12-06T12:16:09.424Z",
+      "fetchedAt": "2026-12-07T13:53:55.259Z",
       "provenance": "github",
       "stale": false,
       "sourceQueries": [
@@ -209,20 +209,20 @@
         "search",
         "sort"
       ],
-      "stars": 34951,
-      "forks": 7924,
+      "stars": 34953,
+      "forks": 7927,
       "pushedAt": "2026-12-05T15:22:25.000Z",
       "license": "MIT",
       "category": "mathematics",
       "sourceQuery": "topic:mathematics",
-      "fetchedAt": "2026-12-06T12:16:09.424Z",
+      "fetchedAt": "2026-12-07T13:53:55.259Z",
       "provenance": "github",
       "stale": false,
       "sourceQueries": [
         "topic:mathematics"
       ],
-      "score": 72.69,
-      "reason": "Mathematics and visualization resource; 34951 GitHub stars."
+      "score": 72.66,
+      "reason": "Mathematics and visualization resource; 34953 GitHub stars."
     },
     {
       "id": 85371262,
@@ -251,20 +251,20 @@
         "traveling-salesman",
         "tree-algorithms"
       ],
-      "stars": 18924,
-      "forks": 4515,
+      "stars": 18925,
+      "forks": 4517,
       "pushedAt": "2026-11-09T15:46:08.000Z",
       "license": "MIT",
       "category": "mathematics",
       "sourceQuery": "topic:mathematics",
-      "fetchedAt": "2026-12-06T12:16:09.424Z",
+      "fetchedAt": "2026-12-07T13:53:55.259Z",
       "provenance": "github",
       "stale": false,
       "sourceQueries": [
         "topic:mathematics"
       ],
-      "score": 70.7,
-      "reason": "Mathematics and visualization resource; 18924 GitHub stars."
+      "score": 70.67,
+      "reason": "Mathematics and visualization resource; 18925 GitHub stars."
     },
     {
       "id": 1149023093,
@@ -292,20 +292,20 @@
         "speech-processing",
         "statistics"
       ],
-      "stars": 7830,
+      "stars": 7829,
       "forks": 972,
       "pushedAt": "2026-11-30T05:19:18.000Z",
       "license": "Apache-2.0",
       "category": "mathematics",
       "sourceQuery": "topic:mathematics",
-      "fetchedAt": "2026-12-06T12:16:09.424Z",
+      "fetchedAt": "2026-12-07T13:53:55.259Z",
       "provenance": "github",
       "stale": false,
       "sourceQueries": [
         "topic:mathematics"
       ],
-      "score": 69.3,
-      "reason": "Mathematics and visualization resource; 7830 GitHub stars."
+      "score": 69.27,
+      "reason": "Mathematics and visualization resource; 7829 GitHub stars."
     },
     {
       "id": 54614238,
@@ -334,20 +334,20 @@
         "utilities",
         "utils"
       ],
-      "stars": 6042,
-      "forks": 1388,
+      "stars": 6044,
+      "forks": 1390,
       "pushedAt": "2026-12-06T02:03:07.000Z",
       "license": "Apache-2.0",
       "category": "mathematics",
       "sourceQuery": "topic:mathematics",
-      "fetchedAt": "2026-12-06T12:16:09.424Z",
+      "fetchedAt": "2026-12-07T13:53:55.259Z",
       "provenance": "github",
       "stale": false,
       "sourceQueries": [
         "topic:mathematics"
       ],
-      "score": 68.89,
-      "reason": "Mathematics and visualization resource; 6042 GitHub stars."
+      "score": 68.87,
+      "reason": "Mathematics and visualization resource; 6044 GitHub stars."
     },
     {
       "id": 68885535,
@@ -367,13 +367,13 @@
       "license": "MIT",
       "category": "mathematics",
       "sourceQuery": "topic:mathematics",
-      "fetchedAt": "2026-12-06T12:16:09.424Z",
+      "fetchedAt": "2026-12-07T13:53:55.259Z",
       "provenance": "github",
       "stale": false,
       "sourceQueries": [
         "topic:mathematics"
       ],
-      "score": 68.76,
+      "score": 68.73,
       "reason": "Mathematics and visualization resource; 8029 GitHub stars."
     },
     {
@@ -397,53 +397,62 @@
         "sort",
         "sorting-algorithms"
       ],
-      "stars": 34282,
+      "stars": 34285,
       "forks": 5831,
       "pushedAt": "2026-03-07T14:45:13.000Z",
       "license": "GPL-3.0",
       "category": "mathematics",
       "sourceQuery": "topic:mathematics",
-      "fetchedAt": "2026-12-06T12:16:09.424Z",
+      "fetchedAt": "2026-12-07T13:53:55.259Z",
       "provenance": "github",
       "stale": false,
       "sourceQueries": [
         "topic:mathematics"
       ],
-      "score": 68.39,
-      "reason": "Mathematics and visualization resource; 34282 GitHub stars."
+      "score": 68.38,
+      "reason": "Mathematics and visualization resource; 34285 GitHub stars."
     },
     {
-      "id": 847885,
-      "fullName": "mathjax/MathJax",
-      "url": "https://github.com/mathjax/MathJax",
-      "description": "Beautiful and accessible math in all browsers",
+      "id": 482533450,
+      "fullName": "Moataz-Elmesmary/Data-Science-Roadmap",
+      "url": "https://github.com/Moataz-Elmesmary/Data-Science-Roadmap",
+      "description": "Data Science Roadmap from A to Z",
       "topics": [
-        "accessibility",
-        "asciimath-notation",
-        "css",
-        "html",
-        "javascript",
-        "latex",
+        "big-data",
+        "chatgpt",
+        "cheatsheet",
+        "cv-template",
+        "data-analysis",
+        "data-engineering",
+        "data-science",
+        "data-visualization",
+        "deep-learning",
+        "interview-questions",
+        "linear-algebra",
+        "llms",
+        "machine-learning",
         "mathematics",
-        "mathjax",
-        "mathml",
-        "svg",
-        "typography"
+        "neural-network",
+        "nlp",
+        "probability",
+        "python",
+        "sql",
+        "statistics"
       ],
-      "stars": 10958,
-      "forks": 1189,
-      "pushedAt": "2026-07-03T13:37:32.000Z",
-      "license": "Apache-2.0",
+      "stars": 4440,
+      "forks": 636,
+      "pushedAt": "2026-12-07T00:20:50.000Z",
+      "license": "MIT",
       "category": "mathematics",
       "sourceQuery": "topic:mathematics",
-      "fetchedAt": "2026-12-06T12:16:09.424Z",
+      "fetchedAt": "2026-12-07T13:53:55.259Z",
       "provenance": "github",
       "stale": false,
       "sourceQueries": [
         "topic:mathematics"
       ],
-      "score": 67.21,
-      "reason": "Mathematics and visualization resource; 10958 GitHub stars."
+      "score": 68.22,
+      "reason": "Mathematics and visualization resource; 4440 GitHub stars."
     },
     {
       "id": 63476337,
@@ -466,20 +475,20 @@
         "sorting-algorithms",
         "sorts"
       ],
-      "stars": 226669,
-      "forks": 51370,
+      "stars": 226675,
+      "forks": 51369,
       "pushedAt": "2026-11-13T04:28:36.000Z",
       "license": "MIT",
       "category": "practice",
       "sourceQuery": "repo:TheAlgorithms/Python",
-      "fetchedAt": "2026-12-06T12:16:21.105Z",
+      "fetchedAt": "2026-12-07T13:54:07.252Z",
       "provenance": "github",
       "stale": false,
       "sourceQueries": [
         "repo:TheAlgorithms/Python"
       ],
-      "score": 56.18,
-      "reason": "Practice and explanations resource; 226669 GitHub stars."
+      "score": 56.15,
+      "reason": "Practice and explanations resource; 226675 GitHub stars."
     },
     {
       "id": 32689863,
@@ -492,20 +501,20 @@
         "explanatory-math-videos",
         "python"
       ],
-      "stars": 97366,
-      "forks": 7986,
+      "stars": 97428,
+      "forks": 7994,
       "pushedAt": "2026-09-09T16:23:48.000Z",
       "license": "MIT",
       "category": "practice",
       "sourceQuery": "repo:3b1b/manim",
-      "fetchedAt": "2026-12-06T12:16:18.795Z",
+      "fetchedAt": "2026-12-07T13:54:04.862Z",
       "provenance": "github",
       "stale": false,
       "sourceQueries": [
         "repo:3b1b/manim"
       ],
-      "score": 33,
-      "reason": "Practice and explanations resource; 97366 GitHub stars."
+      "score": 32.98,
+      "reason": "Practice and explanations resource; 97428 GitHub stars."
     }
   ]
 }
