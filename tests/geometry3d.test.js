@@ -238,3 +238,45 @@ test('geometry3d: orbit kinematics snap under reduced motion and converge cleanl
   assert(spinning.yaw > initialYaw, 'active auto-orbit should advance yaw');
   assert(Math.abs(spinning.pitch) <= 1.42 + 1e-9, 'pitch must remain clamped away from gimbal pole');
 });
+
+test('geometry3d: a pinch zooms without twisting and one press resumes automatic motion', async () => {
+  const { mountGeometryStudio } = await import('../src/webgl/geometry3d.js');
+  const handlers = {};
+  const canvas = { addEventListener(type, cb) { handlers[type] = cb; } };
+  const pause = {
+    addEventListener(type, cb) { this[type] = cb; },
+    setAttribute(name, value) { this[name] = value; },
+  };
+  const root = {
+    querySelector: key => ({ '#geometry-canvas': canvas, '#studio-pause': pause })[key],
+    querySelectorAll: () => [],
+  };
+  let studio;
+  try {
+    studio = mountGeometryStudio(root, { forceFallback: 'svg' });
+    const before = studio.getState().orbit;
+    const point = (type, pointerId, clientX) =>
+      handlers[type]({ pointerId, clientX, clientY: 20, pointerType: 'touch', button: 0 });
+    point('pointerdown', 1, 100);
+    point('pointerdown', 2, 200);
+    point('pointermove', 2, 250);
+    const after = studio.getState().orbit;
+    assertEqual(after.targetYaw, before.targetYaw);
+    assertEqual(after.targetDistance, Math.max(2.5, before.targetDistance / 1.5));
+    assertEqual(pause['aria-pressed'], 'true');
+    point('lostpointercapture', 1, 100);
+    point('pointermove', 1, 10);
+    point('pointermove', 2, 260);
+    assertEqual(studio.getState().orbit.targetYaw, before.targetYaw - 0.09);
+    point('pointercancel', 2, 260);
+    handlers.keydown({ key: '+', ctrlKey: true, preventDefault: () => assert(false) });
+    assertEqual(studio.getState().orbit.targetDistance, after.targetDistance);
+    if (!before.reducedMotion) {
+      pause.click();
+      assertEqual(studio.getState().orbit.autoOrbit, true);
+      assertEqual(pause['aria-pressed'], 'false');
+    }
+  } finally {
+    studio?.destroy();
+  }
+});

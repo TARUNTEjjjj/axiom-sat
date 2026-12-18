@@ -114,6 +114,11 @@ function tilt(wrapper, card, { maxDeg = 8 } = {}) {
     rect = wrapper.getBoundingClientRect();
   };
 
+  // A reveal can move the card beneath a stationary pointer.
+  wrapper.addEventListener('transitionend', (event) => {
+    if (event.target === wrapper && event.propertyName === 'transform') rect = null;
+  });
+
   const step = () => {
     if (reduceMotion.matches) {
       clearCard();

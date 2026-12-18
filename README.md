@@ -132,3 +132,13 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for generator invariants, useful feature 
 Explore the project-specific [resource catalog](resources/README.md): curated references, star-ranked discovery, dated source metadata, cached failure recovery and an optional read-only server API. The catalog snapshot is updated manually rather than by scheduled GitHub Actions. The resource library reads the latest GitHub snapshot with a bundled offline fallback; application-code updates still follow the existing deployment process.
 
 The web resource library now checks for fresh public metadata every 15 minutes while an app tab is open and saves the latest validated collection for offline visits. It shows successful-check and source-observation dates separately, preserves good data during failures, and keeps its offline storage separate from application progress. See [resource update and offline behavior](resources/README.md#automatic-checks-and-offline-collections-in-the-web-app).
+
+## Release delivery
+
+The five entry pages load JavaScript and CSS from a content-versioned directory. Relative imports, including the geometry renderer and question engine, stay inside the same release. Only these versioned files receive long-lived immutable caching. Stable URLs remain available for existing clients.
+
+## Local traffic check
+
+When a local resource catalog is available, background updates spread over 30 seconds at startup and after each 15-minute interval. Opening the library or refreshing manually checks immediately.
+
+After building, run `node scripts/check-capacity.mjs dist`. The local HTTP model revalidates the entry page for 25,000 visits with 99% current validators and checks the release marker where present. It uses up to 24 concurrent requests. It excludes real browsers, cold asset downloads, application APIs and production CDN behavior.

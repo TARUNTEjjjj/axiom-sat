@@ -1,5 +1,5 @@
 import {
-  test, expect, START, storedSession, sessionQuestions, startCustomSession, answer, shownResponse, goToQuestion,
+  test, expect, START, SESSION_KEY, storedSession, sessionQuestions, startCustomSession, answer, shownResponse, goToQuestion,
   resultMetric, progressMetric,
 } from './fixtures.mjs';
 
@@ -63,4 +63,28 @@ test.describe('Journey: timed session survives a reload', () => {
       await expect(resultMetric(page, 'Skipped')).toHaveText('3');
     });
   });
+});
+
+
+test('expiry uses newer stored answers even before the storage event arrives', async ({page}) => {
+  await startCustomSession(page, {count:5, timed:true});
+  const [first] = await sessionQuestions(page);
+  const latest = await storedSession(page);
+  latest.responses[0] = first.answer;
+  // A same-page write simulates the interval before the other tab's storage event arrives.
+  await page.evaluate(({key, latest}) => localStorage.setItem(key, JSON.stringify(latest)),
+    {key:SESSION_KEY, latest});
+  await page.clock.fastForward('10:01');
+  await expect(resultMetric(page, 'Correct')).toHaveText('1');
+  const finished = await storedSession(page);
+  expect(finished.responses).toEqual(latest.responses);
+  expect(finished.finishedAt).toBe(latest.deadline);
+});
+
+test('an expired page cannot recreate a session already cleared by another tab', async ({page}) => {
+  await startCustomSession(page, {count:5, timed:true});
+  await page.evaluate(key => localStorage.removeItem(key), SESSION_KEY);
+  await page.clock.fastForward('10:01');
+  await expect(page.getByRole('button', {name:'Start practicing →'})).toBeVisible();
+  expect(await storedSession(page)).toBeNull();
 });

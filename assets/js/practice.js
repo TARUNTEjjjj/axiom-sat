@@ -116,6 +116,9 @@ function expired() {
 }
 function complete() {
   if (!session || session.finishedAt !== null) return;
+  // A timer or queued dialog close can beat another tab's storage event. Never
+  // finish the stale copy. Rendering a newly adopted session checks its own deadline.
+  if (adoptLatest()) return;
   // A half-typed fraction is a draft, not a submitted answer.
   session.responses = session.responses.map((response, i) =>
     responseIsValid(items[i], response) ? response.trim() : '',
@@ -871,21 +874,30 @@ function adopt(next, raw) {
 // A page back from the back/forward cache still holds the session it had when it
 // left. Adopt any newer stored session before the timer can finish the old copy
 // and save it over answers given on another page.
-function refresh() {
-  let change = null;
+function adoptLatest() {
+  let change;
   try {
     change = readSessionChange(localStorage, known);
   } catch {
-    // Storage that cannot be read holds nothing newer.
+    // Preserve the in-memory session when storage access has been denied.
+    return false;
   }
-  if (change) adopt(change.session, change.raw);
-  else tick();
+  if (!change) return false;
+  adopt(change.session, change.raw);
+  return true;
+}
+function refresh() {
+  if (!adoptLatest()) tick();
 }
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) refresh();
 });
 window.addEventListener('pageshow', refresh);
-subscribeSessionChanges(window, () => localStorage, adopt, storageWarning);
+subscribeSessionChanges(window, () => localStorage, (next, raw) => {
+  // A delayed event already seen at completion or resume must not rebuild the
+  // active form or dismiss a newly opened confirmation.
+  if (raw !== known) adopt(next, raw);
+}, storageWarning);
 keepRecordedAttempts(window);
 try {
   restore();

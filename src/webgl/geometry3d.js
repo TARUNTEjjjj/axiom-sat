@@ -840,6 +840,12 @@ export function mountGeometryStudio(root, options = {}) {
   }
 
   function requestRender() {
+    // The SVG fallback has no animation and needs just a single update.
+    if (!backend) {
+      stopLoop();
+      renderFrame();
+      return;
+    }
     if (orbit.reducedMotion) {
       stopLoop();
       orbit = stepOrbit(orbit, 0);
@@ -991,7 +997,17 @@ export function mountGeometryStudio(root, options = {}) {
     rebuildScene();
   }
 
+  // Manual camera movement takes control from the automatic orbit. The next
+  // press of Resume must restart it without first needing a redundant Pause.
+  function takeControl() {
+    if (state.userPaused) return;
+    state.userPaused = true;
+    orbit = { ...orbit, paused: true, autoOrbit: false };
+    syncPauseUi();
+  }
+
   function orbitBy(dYaw, dPitch) {
+    takeControl();
     orbit = {
       ...orbit,
       autoOrbit: false,
@@ -1065,38 +1081,50 @@ export function mountGeometryStudio(root, options = {}) {
     });
   }
 
-  // Pointer drag-to-orbit on canvas
-  let dragging = false;
-  let lastX = 0;
-  let lastY = 0;
+  // Track each finger in its own coordinate system. A pinch scales the original
+  // camera distance by the inverse change in span, independent of event rate.
+  const pointers = new Map();
+  const span = () => {
+    const [a, b] = pointers.values();
+    return Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+  };
+  let pinch = null;
   if (canvas) {
     canvas.addEventListener('pointerdown', (event) => {
-      if (event.button !== 0 && event.pointerType === 'mouse') return;
-      dragging = true;
-      lastX = event.clientX;
-      lastY = event.clientY;
+      if (event.button !== 0 || pointers.size >= 2) return;
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       canvas.setPointerCapture?.(event.pointerId);
+      if (pointers.size === 2) pinch = { span: span(), distance: orbit.targetDistance };
     });
 
     canvas.addEventListener('pointermove', (event) => {
-      if (!dragging) return;
-      const dx = event.clientX - lastX;
-      const dy = event.clientY - lastY;
-      lastX = event.clientX;
-      lastY = event.clientY;
-      orbitBy(-dx * 0.009, dy * 0.009);
+      const point = pointers.get(event.pointerId);
+      if (!point) return;
+      const dx = event.clientX - point.x;
+      const dy = event.clientY - point.y;
+      point.x = event.clientX;
+      point.y = event.clientY;
+      if (!dx && !dy) return;
+      if (pinch) {
+        takeControl();
+        zoomBy(pinch.distance * pinch.span / span() - orbit.targetDistance);
+      } else {
+        orbitBy(-dx * 0.009, dy * 0.009);
+      }
     });
 
     const endDrag = (event) => {
-      if (!dragging) return;
-      dragging = false;
-      canvas.releasePointerCapture?.(event.pointerId);
+      if (!pointers.delete(event.pointerId)) return;
+      pinch = null;
+      if (canvas.hasPointerCapture?.(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
     };
     canvas.addEventListener('pointerup', endDrag);
     canvas.addEventListener('pointercancel', endDrag);
+    canvas.addEventListener('lostpointercapture', endDrag);
 
-    // Keyboard navigation when canvas is focused
+    // Keep browser zoom, refresh and history shortcuts available.
     canvas.addEventListener('keydown', (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
       switch (event.key) {
         case 'ArrowLeft':
           event.preventDefault();
