@@ -155,11 +155,15 @@ test.describe('3D Geometry Studio & Motion Choreography', () => {
     const postDragYaw = (await studioState(page)).orbit.targetYaw;
     expect(Math.abs(postDragYaw - preDragYaw)).toBeGreaterThan(0.1);
 
+    await expect(pauseBtn).toHaveAttribute('aria-pressed','true');
+    await pauseBtn.click();
+    await expect(pauseBtn).toHaveAttribute('aria-pressed','false');
+
     // 3D perspective tilt + specular sheen on .domain-card (when hover is supported)
     const firstCard = page.locator('.domain-card').first();
     await settleStudioReveal(page, firstCard);
-    const cardBox = await firstCard.boundingBox();
-    await page.mouse.move(cardBox.x + cardBox.width * 0.15, cardBox.y + cardBox.height * 0.15);
+    // Wait for the reveal transform to settle and hit-test the card itself.
+    await firstCard.hover({position:{x:42,y:36}});
     await expect
       .poll(async () =>
         firstCard.evaluate((node) => ({
@@ -236,8 +240,8 @@ test.describe('3D Geometry Studio: reduced motion', () => {
 
     // Card tilt stays inactive under reduced motion
     const firstCard = page.locator('.domain-card').first();
-    const cardBox = await firstCard.boundingBox();
-    await page.mouse.move(cardBox.x + cardBox.width * 0.2, cardBox.y + cardBox.height * 0.2);
+    // Wait for the reveal transform to settle and hit-test the card itself.
+    await firstCard.hover({position:{x:42,y:36}});
     await page.waitForTimeout(80);
     expect(await firstCard.evaluate((node) => node.style.transform)).toBe('');
   });

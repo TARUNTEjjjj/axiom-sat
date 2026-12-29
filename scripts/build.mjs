@@ -23,9 +23,22 @@ for (const file of publicFiles) await stat(resolve(root, file));
 const release = await readAppRelease(root, {project:'axiom-sat', sourcePaths:[...publicFiles, 'resources', 'offline-resources-worker.js', 'scripts/build.mjs', 'scripts/app-release.mjs', 'scripts/app-update-protocol.mjs', 'scripts/stage-resource-explorer.mjs'], ignorePaths:['resources/README.md','resources/sources.json']});
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
+// Keep relative imports inside one release. The unversioned copies support open
+// clients from earlier releases and tools that import the public question bank.
+const prefix = 'releases/' + release.version.slice(0,24) + '/';
+for (const directory of ['assets','src']) {
+  await cp(resolve(root,directory),resolve(output,prefix,directory),{recursive:true});
+}
 for (const file of publicFiles) {
   await cp(resolve(root, file), resolve(output, file), { recursive: true });
-  if (file.endsWith('.html')) await writeFile(resolve(output, file), stampAppVersion(await readFile(resolve(root, file), 'utf8'), release));
+  if (file.endsWith('.html')) {
+    const page = stampAppVersion(await readFile(resolve(root,file),'utf8'),release)
+      .replace(/(src|href)="assets\//g, '$1="' + prefix + 'assets/');
+    if (!page.includes(prefix) || /(?:src|href)="assets\//.test(page)) {
+      throw new Error('Missing versioned page assets in ' + file);
+    }
+    await writeFile(resolve(output,file),page);
+  }
 }
 await stageResourceExplorer(root, resolve(output, 'resources'), {release});
 await stageRootOfflineWorker(root, output, {release});

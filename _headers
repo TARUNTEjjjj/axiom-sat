@@ -1,6 +1,5 @@
 # Cloudflare Pages response headers.
-# Scripts and stylesheets use the Pages default revalidation policy because
-# their paths are not fingerprinted. The root recovery worker is also revalidated.
+# Pages, release probes and workers can change at stable URLs. Only the build-stamped tree is immutable.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
@@ -12,3 +11,6 @@
 
 /app-version.json
   Cache-Control: no-store
+
+/releases/*
+  Cache-Control: public, max-age=31536000, immutable
