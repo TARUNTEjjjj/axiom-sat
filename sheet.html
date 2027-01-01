@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Paper answer sheet — Axiom SAT</title>
+    <meta name="theme-color" content="#eff6ff" />
+    <link rel="stylesheet" href="assets/css/base.css" />
+    <link rel="stylesheet" href="assets/css/sheet.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#responses">Skip to answers</a>
+    <header>
+      <div class="container toolbar">
+        <a class="wordmark" href="index.html"><span class="wordmark-dot" aria-hidden="true"></span>Axiom</a>
+        <a href="exam.html#papers">← All practice papers</a>
+      </div>
+    </header>
+    <main>
+      <noscript><p class="container">Turn on JavaScript to use the answer sheet.</p></noscript>
+      <section id="unknown" class="container" hidden>
+        <h1>Choose a practice paper</h1>
+        <p>This sheet supports tests 4 through 11. <a href="exam.html#papers">Go to the paper library</a>.</p>
+      </section>
+      <div id="sheet" hidden>
+        <div class="banner">
+          <div class="container toolbar">
+            <div>
+              <p class="eyebrow">Paper answer sheet</p>
+              <h1 id="name"></h1>
+              <p>Open the nonadaptive College Board test in another tab. Record your answers here as you go.</p>
+            </div>
+            <div class="actions">
+              <a class="primary" id="pdf" target="_blank" rel="noopener noreferrer">Open test PDF ↗</a>
+              <a href="#scores">Score my paper ↓</a>
+            </div>
+          </div>
+        </div>
+        <div class="container">
+          <div class="toolbar summary">
+            <label for="progress" id="count"></label>
+            <progress id="progress" value="0" max="120"></progress>
+            <span id="save" role="status">Answers stay on this browser</span>
+          </div>
+          <div class="layout">
+            <div class="tools">
+              <nav id="modules" aria-label="Test modules"></nav>
+              <div class="timer">
+                <div class="toolbar">
+                  <span role="timer" id="time" aria-label="Time remaining"></span>
+                  <button type="button" id="toggle">Start timer</button>
+                  <button type="button" id="reset">Reset</button>
+                </div>
+                <p id="timer-note" role="status"></p>
+              </div>
+              <div id="calculators" hidden>
+                <h2>Desmos for Math</h2>
+                <div class="toolbar">
+                  <a href="https://www.desmos.com/testing/collegeboard/graphing" target="_blank" rel="noopener noreferrer">Graphing ↗</a>
+                  <a href="https://www.desmos.com/testing/collegeboard/scientific" target="_blank" rel="noopener noreferrer">Scientific ↗</a>
+                </div>
+              </div>
+            </div>
+            <section id="responses" aria-labelledby="module" tabindex="-1">
+              <div class="toolbar section-head">
+                <h2 id="module"></h2>
+                <button type="button" id="review" aria-pressed="false">Flagged only</button>
+              </div>
+              <p id="hint"></p>
+              <div id="rows"></div>
+              <p id="empty" hidden>No flagged questions in this module.</p>
+              <button type="button" class="primary" id="next"></button>
+            </section>
+            <section id="scores" tabindex="-1" aria-labelledby="score-title">
+              <h2 id="score-title">Score your paper</h2>
+              <p>Check your answers using the official guide. Enter the lower and upper section scores from its conversion table. Axiom adds them without grading your answers.</p>
+              <div class="links">
+                <a id="guide" target="_blank" rel="noopener noreferrer">Scoring guide ↗</a>
+                <a id="explanations" target="_blank" rel="noopener noreferrer">Answer explanations ↗</a>
+              </div>
+              <form id="ranges" autocomplete="off">
+                <p id="scale">Use scores from 200 to 800 in steps of 10. For a single score, enter it twice.</p>
+                <fieldset>
+                  <legend>Reading and Writing</legend>
+                  <label>Lower <input type="text" inputmode="numeric" aria-label="Reading and Writing lower score" /></label>
+                  <label>Upper <input type="text" inputmode="numeric" aria-label="Reading and Writing upper score" /></label>
+                </fieldset>
+                <fieldset>
+                  <legend>Math</legend>
+                  <label>Lower <input type="text" inputmode="numeric" aria-label="Math lower score" /></label>
+                  <label>Upper <input type="text" inputmode="numeric" aria-label="Math upper score" /></label>
+                </fieldset>
+                <p id="score-error" role="status"></p>
+                <div class="toolbar result">
+                  <span>Total</span>
+                  <output id="total" aria-label="Total score"></output>
+                </div>
+              </form>
+              <a href="#responses">↑ Back to answers</a>
+            </section>
+          </div>
+        </div>
+      </div>
+    </main>
+    <template id="row">
+      <div class="row" role="group">
+        <span class="number"></span>
+        <div class="choices">
+          <button type="button">A</button>
+          <button type="button">B</button>
+          <button type="button">C</button>
+          <button type="button">D</button>
+        </div>
+        <button type="button" class="flag">
+          <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4Z"/></svg>
+        </button>
+      </div>
+    </template>
+    <script type="module" src="assets/js/sheet.js"></script>
+  </body>
+</html>

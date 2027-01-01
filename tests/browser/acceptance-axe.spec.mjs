@@ -22,6 +22,8 @@ test.describe('Acceptance: automated accessibility rules', () => {
   for (const [path, state] of [
     ['/', 'overview'],
     ['/bank.html', 'question bank'],
+    ['/exam.html', 'digital test center'],
+    ['/sheet.html?test=11', 'paper answer sheet'],
     ['/practice.html', 'practice setup'],
     ['/progress.html', 'empty progress'],
     ['/resources/', 'resource explorer'],

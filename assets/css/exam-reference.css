@@ -1,0 +1,75 @@
+.formula-sheet {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 156px), 1fr));
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid #d6e0f2;
+  border-radius: 10px;
+  background: #d6e0f2;
+  color: #13203b;
+  text-align: center;
+}
+.formula-sheet .formula-cell,
+.formula-sheet .angle-facts {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  padding: 10px 6px;
+  background: white;
+}
+.formula-sheet .angle-facts {
+  align-content: center;
+  background: #f2f7ff;
+}
+.formula-sheet .angle-facts h3 + span + h3 { margin-top: 10px; }
+.formula-sheet h3 {
+  margin: 0;
+  font: 600 0.875rem/1.3 var(--font, system-ui);
+  color: #13203b;
+  letter-spacing: 0;
+}
+.formula-sheet .formula {
+  font: 1.125rem/1.55 Georgia, "Times New Roman", serif;
+  color: #13203b;
+}
+.formula-sheet .circle-value { display: inline-block; margin-inline: 0.15em; }
+.formula-sheet .fraction {
+  display: inline-grid;
+  margin-right: 0.16em;
+  vertical-align: middle;
+  font-size: 0.78em;
+  line-height: 1;
+  transform: translateY(-0.08em);
+}
+.formula-sheet .fraction span:first-child {
+  border-bottom: 1px solid currentColor;
+  padding: 0 0.12em;
+}
+.formula-sheet svg {
+  width: 128px;
+  height: 80px;
+  fill: #f2f7ff;
+  stroke: #13203b;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.formula-sheet .face { fill: #dce9ff; }
+.formula-sheet .edge { fill: none; }
+.formula-sheet .dotted { stroke-dasharray: 3 3; stroke-width: 1.2; }
+.formula-sheet .dimension { fill: none; stroke: #174bc1; }
+.formula-sheet .point, .formula-sheet text { stroke: none; fill: #174bc1; }
+.formula-sheet text { font: italic 16px Georgia, "Times New Roman", serif; text-anchor: middle; }
+.formula-sheet text.angle { font: 600 11px var(--font, system-ui); }
+@container (min-width: 224px) and (max-width: 312px) {
+  .formula-sheet .formula-cell {
+    grid-template-columns: 47% 53%;
+    padding: 4px;
+    align-content: center;
+  }
+  .formula-sheet svg { grid-row: 1 / 3; grid-column: 1; height: auto; }
+  .formula-sheet .formula-cell h3 { align-self: end; }
+  .formula-sheet .formula-cell .formula { align-self: start; }
+  .formula-sheet .angle-facts { padding: 10px; }
+}

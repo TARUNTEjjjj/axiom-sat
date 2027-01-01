@@ -1,8 +1,8 @@
-# Axiom SAT Math
+# Axiom SAT
 
-Free SAT-style math practice with original generated questions, timed sessions, worked review, and progress saved on your device. Plain HTML, CSS, and JavaScript; no runtime dependencies, account, or backend.
+Full digital SAT practice with original Reading and Writing and Math questions, timed Math drills, worked solutions and local progress. The app runs in the browser without an account or backend.
 
-**[Open Axiom](https://axiom-sat.pages.dev/)** · [Practice](https://axiom-sat.pages.dev/practice) · [Question bank](https://axiom-sat.pages.dev/bank) · [Progress](https://axiom-sat.pages.dev/progress)
+**[Open Axiom](https://axiom-sat.pages.dev/)** · [Full tests](exam.html) · [Math practice](https://axiom-sat.pages.dev/practice) · [Question bank](https://axiom-sat.pages.dev/bank) · [Progress](https://axiom-sat.pages.dev/progress)
 
 ## Project ownership and development
 
@@ -28,7 +28,16 @@ The application has no npm runtime dependencies, frontend frameworks, applicatio
 
 Read the [engineering notes](docs/engineering.md) for architecture, design tradeoffs, regression examples and proposed next work.
 
-## What you can do
+## Full digital SAT practice
+
+Open `/exam` on the deployed site or `/exam.html` when running locally. The two Axiom forms follow the [published digital test structure](https://satsuite.collegeboard.org/sat/whats-on-the-test/structure). Each attempt presents 98 questions in four modules. Reading and Writing has two 32-minute modules of 27 questions. A 10-minute break precedes two 35-minute Math modules of 22 questions. A learner can finish early or let the timer advance. It keeps running when the tab closes.
+
+- Use the split reading view, highlights, question notes, option elimination, review marks, keyboard-adjustable reading guide and question grid. Completed modules are locked. Choose Calculator during Math to open the [College Board versions of Desmos](https://www.desmos.com/testing/college-board) in a separate window or tab. Desmos requires internet access. The illustrated Math reference is part of the app.
+- Both forms have a mixed first module and two second-module variants per subject. Axiom uses 162 original verbal items and 132 fixed Math question identities across all routes. Retakes reuse content. The last 10 completed attempts and one active attempt stay in this browser under `axiom.exam.v1`, separately from Math drill backups.
+- Axiom excludes two practice questions per module from scoring and routing. At least 60% correct on scored first-module questions selects the advanced second module in that section. Each section starts at 200. Add the first-module accuracy multiplied by 300 and the second-module accuracy multiplied by 300 for advanced or 225 for standard. Round each section to the nearest 10. The combined 400–1600 estimate is for practice only. College Board uses its own [scoring methodology](https://satsuite.collegeboard.org/scores/what-scores-mean/how-scores-calculated).
+- The [official practice PDFs](https://satsuite.collegeboard.org/practice/practice-tests/paper) numbered 4–11 each have a separate Axiom answer sheet at `/sheet.html?test=4` through `?test=11`. They follow the paper format of 33, 33, 27 and 27 questions and optional timers of 39, 39, 43 and 43 minutes. Use the linked official scoring tables to enter section ranges and see the sum. The site links directly to College Board PDFs. These are published practice materials. College Board [does not offer question-and-answer service for digital administrations](https://satsuite.collegeboard.org/scores/sending-sat-scores/additional/score-verification) and [prohibits sharing live exam questions](https://satsuite.collegeboard.org/sat/test-security-fairness).
+
+## Math drills
 
 - Explore 31 seeded question templates across Algebra, Advanced Math, Problem-Solving and Data Analysis, and Geometry and Trigonometry. Filter by domain, skill, and difficulty; share any exact question using its template and seed.
 - Work through 12 new challenge families: quadratic parameters and root relationships, rational and radical equations, exponential observations, reconstructing quadratics, polynomial identities, nonlinear systems, circle tangency, similar solids, conditional probability, and parameterized linear systems. Each includes a multi-step worked solution.
@@ -41,7 +50,7 @@ Read the [engineering notes](docs/engineering.md) for architecture, design trade
 - Track first-attempt accuracy by domain, find a skill to practice next, and revisit missed questions. Duplicate attempts do not inflate your numbers.
 - Download and restore a progress backup. History retains the first attempt on each of the latest 500 distinct template/seed pairs. When another seed gives the same question again (the same stem, data and correct answer), only the first attempt counts.
 
-These are independent, non-adaptive practice sessions, not an official SAT test. Accuracy is not a predicted SAT score or a calibrated mastery estimate. The 35-minute module timing follows [College Board's published structure](https://satsuite.collegeboard.org/sat/whats-on-the-test/structure); questions and difficulty ratings are Axiom's own. Use [Bluebook](https://satsuite.collegeboard.org/practice/practice-tests/bluebook) for official full-length practice.
+The individual Math drills are independent, non-adaptive practice sessions. Accuracy is not a predicted SAT score or a calibrated mastery estimate. The 35-minute module timing follows [College Board's published structure](https://satsuite.collegeboard.org/sat/whats-on-the-test/structure); questions and difficulty ratings are Axiom's own. Use [Bluebook](https://satsuite.collegeboard.org/practice/practice-tests/bluebook) for official full-length practice.
 
 ## Run locally
 
