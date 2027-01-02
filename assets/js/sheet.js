@@ -5,7 +5,10 @@ const moduleSpecs = ['Reading and Writing', 'Reading and Writing', 'Math', 'Math
   section, number: i % 2 + 1, count: i < 2 ? 33 : 27, duration: (i < 2 ? 39 : 43) * 60_000,
 }));
 const paper = new URLSearchParams(location.search).get('test') ?? '11';
+// Retain the original snapshot for existing learners. Changes overlay it
+// one field at a time so two tabs never overwrite unrelated responses.
 const key = 'axiom.sheet.v1.' + paper;
+const prefix = 'axiom.sheet.v2.' + paper + '.';
 const scoreInputs = [...byId('ranges').querySelectorAll('input')];
 const pdfBase = 'https://satsuite.collegeboard.org/media/pdf/';
 let writable = true;
@@ -55,35 +58,64 @@ function storageWarning() {
   byId('save').textContent = 'Changes cannot be saved. Keep this tab open to retain your answers.';
 }
 
-function read() {
+function read(changed = null) {
   if (!writable) return state;
   try {
-    const raw = localStorage.getItem(key);
-    if (raw === null) return blank();
-    const parsed = JSON.parse(raw);
-    if (valid(parsed)) return parsed;
+    // Re-read one changed key rather than trusting a queued event's old
+    // payload. A removal or a legacy change rebuilds the original baseline.
+    const raw = changed ? null : localStorage.getItem(key);
+    const sheet = changed ? structuredClone(state) : raw === null ? blank() : JSON.parse(raw);
+    if (!valid(sheet)) throw new Error('Invalid saved sheet');
+    const field = (name, fallback) => {
+      if (changed && changed !== prefix + name) return fallback;
+      const value = localStorage.getItem(prefix + name);
+      return value === null ? fallback : JSON.parse(value);
+    };
+    const timers = field('timers', sheet.modules);
+    if (!Array.isArray(timers) || timers.length !== 4) throw new Error('Invalid saved timers');
+    sheet.active = field('module', sheet.active);
+    sheet.scores = sheet.scores.map((score, i) => field('score.' + i, score));
+    sheet.modules.forEach((mod, i) => {
+      mod.time = timers[i].time;
+      mod.until = timers[i].until;
+      mod.rows.forEach((row, j) => {
+        const id = i + '.' + j;
+        const response = field('answer.' + id, row);
+        row.pick = response.pick;
+        row.entry = response.entry;
+        row.flag = field('flag.' + id, row.flag);
+      });
+    });
+    if (valid(sheet)) return sheet;
   } catch { /* Storage may be disabled or a saved sheet may be damaged. */ }
   // Never replace unreadable work with an empty sheet.
   storageWarning();
   return state ?? blank();
 }
 
-function update(edit) {
-  // Re-read before editing one field so other windows' answers survive.
+function save(name, value) {
+  if (!writable) return;
+  try {
+    localStorage.setItem(prefix + name, JSON.stringify(value));
+    byId('save').textContent = 'Saved on this browser';
+  } catch { storageWarning(); }
+}
+
+// All four timers form one field because starting one pauses the others.
+function updateTimers(edit) {
   state = read();
   edit(state);
-  if (writable) {
-    try {
-      localStorage.setItem(key, JSON.stringify(state));
-      byId('save').textContent = 'Saved on this browser';
-    } catch { storageWarning(); }
-  }
+  save('timers', state.modules.map(({ time, until }) => ({ time, until })));
+  save('module', active);
   refresh();
 }
 
 function start() {
   state = read();
-  active = state.active;
+  // A different tab might have been browsing another module while the
+  // clock was running. Restore the timed module first.
+  const running = state.modules.findIndex(timer => timer.until && remaining(timer));
+  active = running < 0 ? state.active : running;
   window.appUpdateCanReload = () => writable;
   moduleButtons = moduleSpecs.map(({ section, number }, index) => {
     const button = document.createElement('button');
@@ -102,7 +134,7 @@ function start() {
     if (active < 3) selectModule(active + 1);
     else byId('scores').focus();
   };
-  byId('toggle').onclick = () => update(s => {
+  byId('toggle').onclick = () => updateTimers(s => {
     const timer = s.modules[active];
     if (timer.until && remaining(timer)) pause(timer);
     else {
@@ -111,7 +143,7 @@ function start() {
       timer.until = Date.now() + timer.time;
     }
   });
-  byId('reset').onclick = () => update(s => {
+  byId('reset').onclick = () => updateTimers(s => {
     const timer = s.modules[active];
     timer.until = 0;
     timer.time = moduleSpecs[active].duration;
@@ -119,11 +151,17 @@ function start() {
   scoreInputs.forEach((input, i) => {
     input.setAttribute('aria-describedby', 'scale score-error');
     input.maxLength = 12;
-    input.oninput = () => update(s => { s.scores[i] = input.value; });
+    input.oninput = () => {
+      state.scores[i] = input.value;
+      save('score.' + i, input.value);
+      showScores();
+    };
   });
   byId('ranges').onsubmit = e => e.preventDefault();
   window.addEventListener('storage', event => {
-    if (event.key === key || event.key === null) { state = read(); refresh(); }
+    if (event.key !== key && event.key !== null && !event.key.startsWith(prefix)) return;
+    state = read(event.key?.startsWith(prefix) && event.newValue !== null ? event.key : null);
+    refresh();
   });
   window.addEventListener('pageshow', () => { state = read(); refresh(); });
   window.setInterval(showTimer, 500);
@@ -137,7 +175,7 @@ function selectModule(index) {
     active = index;
     flaggedOnly = false;
     drawRows();
-    update(s => { pause(s.modules[previous]); s.active = index; });
+    updateTimers(s => { pause(s.modules[previous]); });
   }
   byId('responses').focus();
   byId('responses').scrollIntoView({ block: 'start' });
@@ -168,7 +206,8 @@ function showTimer() {
 }
 
 function drawRows() {
-  const { section, number, count } = moduleSpecs[active];
+  const moduleIndex = active;
+  const { section, number, count } = moduleSpecs[moduleIndex];
   byId('module').textContent = section + ' · Module ' + number;
   byId('next').textContent = active === 3 ? 'Score my paper ↓' : 'Next module →';
   byId('calculators').hidden = active < 2;
@@ -181,18 +220,25 @@ function drawRows() {
     row.querySelector('.number').textContent = index + 1;
     const choices = [...row.querySelectorAll('.choices button')];
     const flag = row.querySelector('.flag');
-    const edit = fn => update(s => fn(s.modules[active].rows[index]));
+    const id = moduleIndex + '.' + index;
+    const response = () => state.modules[moduleIndex].rows[index];
+    const answer = (pick, entry) => {
+      // A numeric response replaces a multiple-choice response and vice versa.
+      Object.assign(response(), { pick, entry });
+      save('answer.' + id, { pick, entry });
+      refresh();
+    };
     choices.forEach(button => {
       button.setAttribute('aria-label', label + ', ' + button.textContent);
-      button.onclick = () => edit(r => {
-        r.pick = r.pick === button.textContent ? '' : button.textContent;
-        r.entry = '';
-      });
+      button.onclick = () => answer(response().pick === button.textContent ? '' : button.textContent, '');
     });
     flag.setAttribute('aria-label', 'Flag question ' + (index + 1));
     flag.title = 'Flag for review';
     flag.onclick = () => {
-      edit(r => { r.flag = !r.flag; });
+      const r = response();
+      r.flag = !r.flag;
+      save('flag.' + id, r.flag);
+      refresh();
       if (row.hidden) (rows.slice(index + 1).find(x => !x.row.hidden)?.flag ?? byId('review')).focus();
     };
     let input, error;
@@ -200,15 +246,18 @@ function drawRows() {
       row.classList.add('math');
       input = document.createElement('input');
       input.type = 'text';
-      input.maxLength = MAX_SPR_INPUT_LENGTH;
       input.autocomplete = 'off';
       input.placeholder = 'Or number';
       input.setAttribute('aria-label', label + ', numeric answer');
-      input.oninput = () => edit(r => { r.entry = input.value; r.pick = ''; });
+      input.oninput = () => {
+        // Native maxlength can cut a pasted fraction into a valid integer.
+        const value = input.value.length > MAX_SPR_INPUT_LENGTH ? normalizeSpr(input.value) : input.value;
+        answer('', value.length > MAX_SPR_INPUT_LENGTH ? '' : value);
+      };
       error = document.createElement('span');
       error.className = 'invalid';
       error.id = 'error-' + index;
-      error.textContent = 'Use a number or fraction with up to five characters, excluding a minus sign.';
+      error.setAttribute('aria-live', 'polite');
       input.setAttribute('aria-describedby', error.id);
       flag.before(input);
       row.append(error);
@@ -245,8 +294,12 @@ function refresh() {
     choices.forEach(button => button.setAttribute('aria-pressed', String(button.textContent === r.pick)));
     flag.setAttribute('aria-pressed', String(r.flag));
     if (input) {
-      if (input.value !== r.entry) input.value = r.entry;
-      error.hidden = !r.entry || answered(r);
+      const oversized = !r.pick && !r.entry && normalizeSpr(input.value).length > MAX_SPR_INPUT_LENGTH;
+      if (!oversized && input.value !== r.entry) input.value = r.entry;
+      error.hidden = !oversized && (!r.entry || answered(r));
+      if (!error.hidden) error.textContent = oversized
+        ? 'This draft is too long to save. Shorten it to answer this question.'
+        : 'Use a number or fraction with up to five characters, excluding a minus sign.';
       input.setAttribute('aria-invalid', String(!error.hidden));
     }
   });

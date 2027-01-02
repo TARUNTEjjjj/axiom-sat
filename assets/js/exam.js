@@ -1,3 +1,4 @@
+import {MAX_SPR_INPUT_LENGTH, normalizeSpr} from '../../src/questions/spr.js';
 import {createExam, endBreak, finishModule, tick, validExam} from '../../src/exam/engine.js';
 import {reference} from './exam-reference.js';
 import {hub, testView, reportView, overview, grid, colors, instructions, calculators,
@@ -10,6 +11,8 @@ const ui = {divider:50, reader:false, line:50, eliminate:false, reviewing:false,
 let store = {active:null, reports:[]}, snapshot = null, memory = false, damaged = false;
 let current = 'home', selection = null, lastAlert = '', viewed = null;
 const exam = () => store.active;
+let releaseEditor=null, requestingEditor=false;
+const reportKey = r => [r.form, r.startedAt, r.finishedAt].join('-');
 const module = () => exam().modules[exam().index];
 const announce = text => {status.textContent=text;};
 function warn(text) {
@@ -48,9 +51,17 @@ function reconcile() {
   try {
     const value=localStorage.getItem(key);
     if(value===snapshot)return false;
+    const previous=store;
     read(value);
+    // Another tab can stay on the paper library or a completed report while
+    // a test is running. Saving each keystroke must not reset its scroll.
+    if(current!=='test' && !damaged && previous.active && exam() &&
+        previous.active.startedAt===exam().startedAt && previous.active.form===exam().form &&
+        previous.active.index===exam().index && previous.active.phase===exam().phase &&
+        previous.reports.length===store.reports.length)return false;
     resetTools();
     if(current==='test'&&!exam())current='home';
+    if(current==='report' && !store.reports.some(r=>reportKey(r)===reportKey(viewed)))current='home';
     render();
     announce('Test updated from another tab.');
     return true;
@@ -71,10 +82,51 @@ function resetTools(){
   ui.reader=false;
   modal.close();
 }
+// A single test has one shared cursor, clock and set of answers. Hold the
+// editing lock until the learner exits, finishes, or navigates away. Other
+// tabs can still use their own paper sheets and view completed reports.
+function unlock(){
+  releaseEditor?.();
+  releaseEditor=null;
+}
+function enterExam(form=null){
+  if(requestingEditor || releaseEditor)return;
+  const enter=()=>{
+    if(reconcile() && form){unlock();return;}
+    if(form){
+      store.active=createExam(form);
+      save();
+    }
+    if(!exam()){go('home');return;}
+    resetTools();
+    go('test');
+  };
+  if(!navigator.locks || memory || damaged){enter();return;}
+  requestingEditor=true;
+  navigator.locks.request(key,{ifAvailable:true},lock=>{
+    requestingEditor=false;
+    if(!lock){
+      go('home');
+      show('Test open in another tab','<p>Continue in the other tab or exit the test there first. Your timer keeps running.</p><div class="controls"><button class="solid" data-act="close">Got it</button></div>');
+      return;
+    }
+    const held=new Promise(resolve=>{releaseEditor=resolve;});
+    enter();
+    return held;
+  }).catch(()=>{
+    requestingEditor=false;
+    unlock();
+    go('home');
+    warn('Could not open the test safely. Close other Axiom test tabs, then try again.');
+  });
+}
 function go(view) {
+  if(view!=='test')unlock();
   current=view;
   const hash=view==='test'?'#taking':view==='report'?'#results':'';
-  if(location.hash!==hash)history.replaceState(null,'',location.pathname+location.search+hash);
+  // A report's array position changes whenever another test finishes.
+  const state=view==='report'?{report:reportKey(viewed)}:null;
+  history.replaceState(state,'',location.pathname+location.search+hash);
   render();
 }
 function advance() {
@@ -85,18 +137,33 @@ function advance() {
     store.reports.unshift(active);
     store.reports.length=Math.min(10,store.reports.length);
     store.active=null;
-    viewed=active;
     save();
-    if(current==='test')go('report');
-    else render();
+    if(current==='test'){
+      viewed=active;
+      go('report');
+    }else if(current==='home')render();
     return;
   }
   save();
   render();
   announce(active.phase==='break'?'Reading and Writing complete. Your break has started.':nameOf(active.index)+' has started.');
 }
+let pendingExpiry=false;
 function expire(){
   if(exam() && Date.now()>=exam().deadline) {
+    // Only the writer may advance a running test. When a saved test expires
+    // in the test center, briefly acquire the same lock to update its result.
+    if(!releaseEditor && navigator.locks && !memory && !damaged){
+      if(!requestingEditor && !pendingExpiry){
+        pendingExpiry=true;
+        navigator.locks.request(key,{ifAvailable:true},lock=>{
+          if(!lock || reconcile() || !exam())return;
+          if(tick(exam()))advance();
+        }).catch(()=>warn('Resume your test to check the remaining time.'))
+          .finally(()=>{pendingExpiry=false;});
+      }
+      return false;
+    }
     if(reconcile())return true;
     if(tick(exam())){advance();return true;}
   }
@@ -146,8 +213,19 @@ function breakView(){
     <button class="solid" data-act="end-break">End break and start Math ${icon('arrow')}</button>
     <p class="caption">Two modules · 35 minutes each · 44 questions</p></section>`;
 }
+// WebKit needs an explicit tab stop to scroll a long passage using the keyboard.
+// The mobile layout instead scrolls the passage and question as a single pane.
+const stacked = () => matchMedia('(max-width:760px)').matches;
+const readingPane = typeof ResizeObserver==='undefined'?null:new ResizeObserver(entries=>{
+  for(const {target} of entries){
+    const pane=target.closest('.passage');
+    if(pane?.isConnected)pane.tabIndex=!stacked()&&pane.scrollHeight>pane.clientHeight+1?0:-1;
+  }
+});
 function render(focus=null,keep=false){
+  readingPane?.disconnect();
   const taking=current==='test' && !!exam();
+  if(!taking)unlock();
   modal.close();
   selection=null;
   const panes=['.panes','.passage','.response','.checklist'];
@@ -158,6 +236,11 @@ function render(focus=null,keep=false){
   if(taking){
     main.innerHTML=exam().phase==='break'?breakView():testView(exam(),ui);
     document.title=exam().phase==='break'?'Break · Axiom':nameOf(exam().index)+' · Axiom';
+    if($('.passage')){
+      readingPane?.observe($('.passage'));
+      readingPane?.observe($('#passage'));
+      if(!readingPane&&!stacked())$('.passage').tabIndex=0;
+    }
     if($('#line'))linePosition(ui.line);
     if($('#spr'))checkNumeric();
     clock();
@@ -166,15 +249,18 @@ function render(focus=null,keep=false){
     main.innerHTML=current==='report'?reportView(viewed):hub(store);
   }
   if(!keep)window.scrollTo({top:0,behavior:'instant'});
-  const dest=focus ? $(focus) : $('#focus')||main;
+  const top=stacked() && $('.passage');
+  const dest=focus ? $(focus) : top||$('#focus')||main;
   dest?.focus({preventScroll:true});
   if(keep)panes.forEach((s,i)=>{if($(s))$(s).scrollTop=offsets[i];});
 }
 function checkNumeric(){
   const input=$('#spr');
-  const error=!!input.value.trim()&&!validAnswer({type:'spr'},input.value);
+  const draft=normalizeSpr(input.value);
+  const tooLong=draft.length>MAX_SPR_INPUT_LENGTH;
+  const error=!!draft&&(tooLong||!validAnswer({type:'spr'},draft));
   input.setAttribute('aria-invalid',String(error));
-  $('#spr-error').textContent=error?'Enter a valid fraction or number within the character limit. This response currently counts as unanswered.':'';
+  $('#spr-error').textContent=tooLong?'This draft is too long to save. Shorten it to answer this question.':error?'Enter a valid fraction or number within the character limit. This response currently counts as unanswered.':'';
 }
 function modalGrid(){
   show(nameOf(exam().index),grid(exam(),module(),itemsOf(exam()))+
@@ -237,13 +323,8 @@ document.addEventListener('click',event=>{
     case 'replace':
       show('Replace current attempt?',overview(value).replace('Begin test','Discard attempt and begin test'));
       return;
-    case 'start':
-      store.active=createExam(value);
-      save();
-      resetTools();
-      go('test');
-      return;
-    case 'resume':if(exam())go('test');return;
+    case 'start':enterExam(value);return;
+    case 'resume':if(exam())enterExam();return;
     case 'home':case 'exit': resetTools();go('home');return;
     case 'report': viewed=store.reports[Number(value)];go('report');return;
     case 'filter':
@@ -315,7 +396,10 @@ document.addEventListener('input',event=>{
     const button=$('[data-act="note"] span');
     if(button)button.textContent=input.value?'View notes':'Highlights & notes';
   }else{
-    m.answers[m.cursor]=input.value.slice(0,32);
+    // Discard the previous answer if the new draft is too long. Truncating a
+    // paste could silently turn a different fraction into a valid integer.
+    const draft=normalizeSpr(input.value);
+    m.answers[m.cursor]=draft.length>MAX_SPR_INPUT_LENGTH?'':draft;
     checkNumeric();
   }
   save();
@@ -335,8 +419,11 @@ modal.addEventListener('click',event=>{
   modal.close();
 });
 
-document.addEventListener('pointerdown', event=>{
+// Hiding the palette on pointerdown would move the choices before the
+// synthetic click generated by a touch, sometimes selecting the next answer.
+document.addEventListener('click', event=>{
   if(!selection || modal.open || event.target.closest('[data-act="note"], .highlight-tools'))return;
+  if(event.target.closest('#passage') && !window.getSelection()?.isCollapsed)return;
   selection=null;
   if($('.highlight-tools'))$('.highlight-tools').hidden=true;
 });
@@ -384,10 +471,20 @@ main.addEventListener('pointerdown',event=>{
 
 window.appUpdateCanReload=()=>!exam() && !memory;
 window.addEventListener('storage',event=>{if(event.key===key||event.key===null)reconcile();});
-window.addEventListener('pageshow',()=>{reconcile();clock();});
+window.addEventListener('pagehide',unlock);
+window.addEventListener('pageshow',event=>{
+  if(event.persisted && current==='test'){
+    go('home');
+    enterExam();
+  }else {reconcile();clock();}
+});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){reconcile();clock();}});
-if(location.hash==='#taking' && exam())current='test';
-if(location.hash==='#results' && store.reports.length){current='report';viewed=store.reports[0];}
-if(!expire())render();
-if(['#history','#papers','#tests'].includes(location.hash))$(location.hash).scrollIntoView();
+if(location.hash==='#results' && store.reports.length){
+  const selected=history.state?.report;
+  viewed=selected?store.reports.find(r=>reportKey(r)===selected):store.reports[0];
+  if(viewed)current='report';
+}
+if(location.hash==='#taking' && exam())enterExam();
+else if(!expire())render();
+if(['#history','#papers','#tests'].includes(location.hash))$(location.hash)?.scrollIntoView();
 setInterval(clock,500);

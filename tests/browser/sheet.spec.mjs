@@ -115,3 +115,94 @@ test('blocked storage keeps a usable paper sheet and warns the learner', async (
   await pick(page, 33, 'B').click();
   await expect(page.locator('#count')).toHaveText('1 of 120 answered');
 });
+
+test('simultaneous edits in separate tabs retain every answer and bookmark', async ({ page, context }) => {
+  const other = await context.newPage();
+  try {
+    await Promise.all([open(page),open(other)]);
+    const edit = (tab, offset) => tab.evaluate(first => {
+      const rows = [...document.querySelectorAll('#rows .row')];
+      for (let i = first; i < 30; i += 2) {
+        rows[i].querySelector('.choices button').click();
+        rows[i].querySelector('.flag').click();
+      }
+    }, offset);
+    await Promise.all([edit(page,0), edit(other,1)]);
+    for (const tab of [page,other]) {
+      await expect(tab.locator('#count')).toHaveText('30 of 120 answered');
+      await expect(tab.locator('#review')).toHaveText('Flagged only (30)');
+    }
+    await page.reload();
+    await expect(page.locator('#count')).toHaveText('30 of 120 answered');
+    await expect(page.locator('#review')).toHaveText('Flagged only (30)');
+  } finally { await other.close(); }
+});
+
+test('the active timer survives another tab browsing a different module and an immediate reload', async ({ page, context }) => {
+  const other = await context.newPage();
+  try {
+    await Promise.all([open(page), open(other)]);
+    await moduleButton(other, 2).click();
+    await expect(other.locator('#save')).toHaveText('Saved on this browser');
+    await button(page, 'Start timer').click();
+    await page.reload();
+    await expect(page.locator('#module')).toHaveText('Reading and Writing · Module 1');
+    await page.clock.fastForward(6000);
+    await expect(page.locator('#time')).toHaveText('38:54');
+  } finally { await other.close(); }
+});
+
+test('long pasted fractions do not become a truncated but valid answer', async ({ page }) => {
+  await open(page);
+  await moduleButton(page, 2).click();
+  const input = page.getByLabel('Question 1, numeric answer');
+  await input.fill('5' + ' '.repeat(31) + '/2');
+  await expect(input).toHaveValue('5/2');
+  await expect(page.locator('#count')).toHaveText('1 of 120 answered');
+  const oversized = '1'.repeat(35);
+  await input.fill(oversized);
+  await expect(input).toHaveValue(oversized);
+  await expect(input).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#count')).toHaveText('0 of 120 answered');
+  await expect(page.locator('#error-0')).toContainText('too long');
+  await page.reload();
+  await expect(input).toHaveValue('');
+  await expect(page.locator('#count')).toHaveText('0 of 120 answered');
+});
+
+test('legacy sheets keep previous answers and flags while individual fields change', async ({page}) => {
+  const old = {
+    active: 2,
+    scores: ['610','640','700','730'],
+    modules: [33,33,27,27].map(count => ({
+      until: 0, time: 45000,
+      rows: Array.from({length:count},()=>({pick:'C',entry:'',flag:true})),
+    })),
+  };
+  const key = 'axiom.sheet.v1.11';
+  await open(page);
+  await page.evaluate(([key,old])=>localStorage.setItem(key,JSON.stringify(old)),[key,old]);
+  await page.reload();
+  await expect(page.locator('#count')).toHaveText('120 of 120 answered');
+  await expect(page.locator('#total')).toHaveText('1310–1370 / 1600');
+  await expect(page.locator('#time')).toHaveText('00:45');
+  await page.getByLabel('Question 1, numeric answer').fill('1/2');
+  await button(page,'Flag question 2').click();
+  await pick(page,3,'C').click();
+  await page.reload();
+  await expect(page.getByLabel('Question 1, numeric answer')).toHaveValue('1/2');
+  await expect(button(page,'Flag question 2')).toHaveAttribute('aria-pressed','false');
+  await expect(page.locator('#count')).toHaveText('119 of 120 answered');
+  expect(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key)).toEqual(old);
+});
+
+test('a damaged field is never overwritten by fresh answers', async ({page}) => {
+  await open(page);
+  const key = 'axiom.sheet.v2.11.answer.0.0';
+  await page.evaluate(key => localStorage.setItem(key,'{broken'),key);
+  await page.reload();
+  await expect(page.locator('#save')).toContainText('cannot be saved');
+  await pick(page,1,'A').click();
+  await expect(page.locator('#count')).toHaveText('1 of 120 answered');
+  expect(await page.evaluate(key => localStorage.getItem(key),key)).toBe('{broken');
+});

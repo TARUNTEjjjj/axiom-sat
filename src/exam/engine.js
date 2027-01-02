@@ -8,6 +8,10 @@ import { mathForms } from './math-forms.js';
 const MINUTE = 60_000;
 const DURATIONS = [32, 32, 35, 35];
 const BREAK = 10 * MINUTE;
+const phaseDuration = exam => exam.phase === 'break' ? BREAK : DURATIONS[exam.index] * MINUTE;
+const latestDeadline = exam => exam.startedAt +
+  DURATIONS.slice(0, exam.index + 1).reduce((sum, m) => sum + m * MINUTE, 0) +
+  (exam.index >= 2 || exam.phase === 'break' ? BREAK : 0);
 const COUNTS = [27, 27, 22, 22];
 // Two embedded practice items per module are reviewed but excluded from both
 // routing and scoring. Positions and difficulty thresholds are Axiom's own.
@@ -78,6 +82,8 @@ function startNext(exam, at) {
 }
 
 function advance(exam, at) {
+  // The system clock may have moved backwards since this phase started.
+  at = Math.max(at, exam.deadline - phaseDuration(exam));
   if (exam.phase === 'testing' && exam.index === 1) {
     exam.phase = 'break';
     exam.deadline = at + BREAK;
@@ -109,7 +115,7 @@ export function finishModule(exam, nowMs = Date.now()) {
 
 export function endBreak(exam, nowMs = Date.now()) {
   if (exam.phase !== 'break') return false;
-  if (!tick(exam, nowMs)) startNext(exam, nowMs);
+  if (!tick(exam, nowMs)) advance(exam, nowMs);
   return true;
 }
 
@@ -130,20 +136,28 @@ export function score(exam) {
 
 const record = (obj) => obj !== null && typeof obj === 'object' && !Array.isArray(obj);
 const letter = (key) => typeof key === 'string' && /^[A-D]$/.test(key);
-const mark = (h) => record(h) && position(h.start, 100000) && Number.isInteger(h.end) &&
-  h.start < h.end && h.end <= 100000 && ['yellow', 'blue', 'pink'].includes(h.color);
+
+function validHighlights(marks, item) {
+  if (!item.passage || !Array.isArray(marks) || marks.length > item.passage.length) return false;
+  const ordered = [...marks];
+  if (!ordered.every(h => record(h) && position(h.start, item.passage.length) && Number.isInteger(h.end) &&
+    h.start < h.end && h.end <= item.passage.length && ['yellow', 'blue', 'pink'].includes(h.color))) return false;
+  ordered.sort((a, b) => a.start - b.start);
+  return ordered.every((h, i) => i === 0 || ordered[i - 1].end <= h.start);
+}
 
 function validModule(exam, mod, i) {
   if (!record(mod) || !position(mod.cursor, COUNTS[i]) || mod.route !== routeFor(exam, i)) return false;
   const items = getItems(exam.form, i, mod.route);
   const validMap = (map, check) => record(map) && Object.entries(map).every(([key, value]) =>
-    position(Number(key), items.length) && String(Number(key)) === key && check(value, items[key]));
+    position(Number(key), items.length) && String(Number(key)) === key && check(value, items[key], key));
   return validMap(mod.answers, (answer, item) => typeof answer === 'string' &&
       (item.type === 'spr' ? answer.length <= MAX_SPR_INPUT_LENGTH : answer === '' || letter(answer))) &&
     validMap(mod.flags, flag => typeof flag === 'boolean') &&
-    validMap(mod.crossed, keys => Array.isArray(keys) && keys.length <= 4 && keys.every(letter)) &&
+    validMap(mod.crossed, (keys, item, key) => item.type === 'mc' && Array.isArray(keys) &&
+      keys.length <= 4 && keys.every(letter) && new Set(keys).size === keys.length && !keys.includes(mod.answers[key])) &&
     validMap(mod.notes, note => typeof note === 'string' && note.length <= 1200) &&
-    validMap(mod.highlights, marks => Array.isArray(marks) && marks.every(mark));
+    validMap(mod.highlights, validHighlights);
 }
 
 // Validate the restored route against the answers that selected it. A timer may
@@ -151,13 +165,16 @@ function validModule(exam, mod, i) {
 export function validExam(exam) {
   if (!record(exam) || !validForm(exam.form) || !position(exam.index, 4) ||
       !validTime(exam.startedAt) || !Array.isArray(exam.modules) ||
+      (exam.timerHidden !== undefined && typeof exam.timerHidden !== 'boolean') ||
       exam.modules.length !== exam.index + 1) return false;
   if (exam.phase === 'complete') {
     if (exam.index !== 3 || exam.deadline !== null ||
-        !validTime(exam.finishedAt) || exam.finishedAt < exam.startedAt) return false;
+        !validTime(exam.finishedAt) || exam.finishedAt < exam.startedAt ||
+        exam.finishedAt > latestDeadline(exam)) return false;
   } else {
     if (exam.phase !== 'testing' && !(exam.phase === 'break' && exam.index === 1)) return false;
-    if (!validTime(exam.deadline) || exam.deadline < exam.startedAt) return false;
+    if (!validTime(exam.deadline) || exam.deadline < exam.startedAt + phaseDuration(exam) ||
+        exam.deadline > latestDeadline(exam)) return false;
   }
   for (let i = 0; i < exam.modules.length; i++) {
     if (!validModule(exam, exam.modules[i], i)) return false;

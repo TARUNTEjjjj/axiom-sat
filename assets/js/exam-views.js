@@ -125,7 +125,7 @@ function dataTable(table) {
 function choices(q,m,i,eliminate) {
   const answer=m.answers[i]||'';
   if(q.type==='spr')return `<div class="numeric"><label for="spr">Answer</label>
-    <input id="spr" type="text" maxlength="32" autocomplete="off" value="${escape(answer)}" aria-describedby="spr-tip spr-error">
+    <input id="spr" type="text" autocomplete="off" value="${escape(answer)}" aria-describedby="spr-tip spr-error">
     <p id="spr-tip">Enter a number or fraction. Use up to five characters plus a minus sign if needed.</p>
     <p id="spr-error" role="status"></p></div>`;
   return `<div class="options">${q.choices.map(({text,key})=>{
@@ -149,7 +149,7 @@ export function testView(exam,{eliminate,reader,divider,reviewing}) {
       <p>Choose a number to revisit a question. You can’t return to this module after you submit it.</p>
       <h3>${nameOf(index)}</h3>${grid(exam,m,items)}</section>`:
     `<div class="panes ${words?'split':'math-only'}" style="--split:${divider}%">
-      ${words?`<section class="passage" aria-label="Reading passage"><div class="serif" id="passage">${markedText(q.passage,m.highlights[i])}</div>
+      ${words?`<section class="passage" tabindex="-1" aria-label="Question ${i+1} reading passage"><div class="serif" id="passage">${markedText(q.passage,m.highlights[i])}</div>
       <div class="highlight-tools" hidden><span>Highlight</span>${colors()}</div></section>
       <div id="divider" tabindex="0" role="separator" aria-orientation="vertical" aria-valuemin="30" aria-valuemax="70" aria-valuenow="${divider}" aria-label="Reading pane width"><span aria-hidden="true">↔</span></div>`:''}
       <section class="response" aria-label="Answer area"><div class="qblock">

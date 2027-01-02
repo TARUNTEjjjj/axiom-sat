@@ -298,3 +298,98 @@ test('a suspended test catches up after reload without resetting time',async ({p
   await expect(page.locator('#clock')).toHaveText('33:00');
   expect((await saved(page)).active.modules[0].answers[0]).toBe('B');
 });
+
+test('pasting a long fraction never saves a truncated integer',async ({page})=>{
+  await begin(page);
+  await page.clock.fastForward(74*minute);
+  const index=await page.evaluate(async()=>{
+    const {getItems}=await import('/src/exam/engine.js');
+    return getItems('A',2,'mixed').findIndex(q=>q.type==='spr');
+  });
+  await action(page,'grid').click();
+  await action(page,'jump',index).click();
+  const input=page.locator('#spr');
+  await input.fill('5'+' '.repeat(31)+'/2');
+  expect((await saved(page)).active.modules[2].answers[index]).toBe('5/2');
+  await page.reload();
+  await expect(input).toHaveValue('5/2');
+  const oversized='1'.repeat(40);
+  await input.fill(oversized);
+  await expect(input).toHaveValue(oversized);
+  await expect(input).toHaveAttribute('aria-invalid','true');
+  await expect(page.locator('#spr-error')).toContainText('too long');
+  expect((await saved(page)).active.modules[2].answers[index]).toBe('');
+});
+
+test('an older report stays selected across reloads and new results',async ({page})=>{
+  await begin(page,2);
+  await page.clock.fastForward(144*minute);
+  await action(page,'home').click();
+  await action(page,'overview','A').click();
+  await action(page,'start').click();
+  await expect(action(page,'grid')).toBeVisible();
+  await page.clock.fastForward(144*minute);
+  await action(page,'home').click();
+  await action(page,'report',1).click();
+  await expect(page.locator('.report .kicker')).toContainText('Practice Test 2');
+  await page.reload();
+  await expect(page.locator('.report .kicker')).toContainText('Practice Test 2');
+});
+
+test.describe('narrow screens',()=>{
+  test.use({hasTouch:true,viewport:{width:390,height:820}});
+  test('the first tap after selecting text records the intended choice',async ({page})=>{
+    await begin(page);
+    await page.locator('#passage').evaluate(el=>{
+      const r=document.createRange();
+      r.setStart(el.firstChild,0);
+      r.setEnd(el.firstChild,11);
+      const selection=window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(r);
+    });
+    await page.clock.runFor(50);
+    await expect(page.locator('.highlight-tools')).toBeVisible();
+    await action(page,'answer','A').tap();
+    await expect(action(page,'answer','A')).toHaveAttribute('aria-pressed','true');
+    expect((await saved(page)).active.modules[0].answers).toEqual({0:'A'});
+  });
+
+  test('reading focus and Math navigation remain reachable on a short screen',async ({page})=>{
+    await begin(page);
+    await page.setViewportSize({width:320,height:600});
+    await action(page,'grid').click();
+    await action(page,'jump',25).click();
+    await expect(page.locator('.passage')).toBeFocused();
+    await expect(page.locator('.passage')).toBeInViewport();
+    await page.clock.fastForward(74*minute);
+    await action(page,'next').click();
+    await page.setViewportSize({width:320,height:180});
+    const overflow=await page.locator('.workspace').evaluate(node=>node.scrollWidth-innerWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
+    await action(page,'more').click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await action(page,'next').click();
+    await expect(action(page,'grid')).toHaveText('Question 3 of 22');
+  });
+});
+
+test('the active attempt is protected when a second tab tries to edit it',async ({page})=>{
+  await begin(page);
+  await action(page,'note').click();
+  await page.locator('#note').fill('Review the map.');
+  const other=await page.context().newPage();
+  try{
+    await other.goto('/exam#taking');
+    await expect(other.getByRole('heading',{name:'Test open in another tab'})).toBeVisible();
+    await expect(page.locator('#note')).toHaveValue('Review the map.');
+    await other.getByRole('button',{name:'Got it'}).click();
+    await page.keyboard.press('Escape');
+    await action(page,'more').click();
+    await action(page,'exit').click();
+    await action(other,'resume').click();
+    await action(other,'note').click();
+    await expect(other.locator('#note')).toHaveValue('Review the map.');
+  }finally{await other.close();}
+});

@@ -169,7 +169,7 @@ test('restored answers, annotations and numeric drafts retain their identities',
   mod.answers[0] = 'B';
   mod.notes[1] = 'Check the verb tense';
   mod.crossed[1] = ['C', 'D'];
-  mod.highlights[2] = [{ start: 3, end: 8, color: 'blue' }];
+  mod.highlights[2] = [{ start: 3, end: 8, color: 'blue' }, { start: 0, end: 3, color: 'pink' }];
   mod.flags[3] = true;
   mod.cursor = 3;
   tick(exam, start + 74 * minute);
@@ -185,6 +185,23 @@ test('restored answers, annotations and numeric drafts retain their identities',
   assert(!JSON.stringify(saved).includes('explanation'));
 });
 
+test('saved deadlines respect the phase budget even after a clock rollback', () => {
+  const exam = createExam('A', start);
+  for (const minutes of [0, 32, 64, 74, 109, 144]) {
+    tick(exam, start + minutes * minute);
+    assert(validExam(exam));
+    const key = exam.phase === 'complete' ? 'finishedAt' : 'deadline';
+    assert(!validExam({ ...exam, [key]: exam[key] + 1 }));
+  }
+  const early = createExam('B', start);
+  for (let i = 0; i < 4; i++) {
+    if (i === 2) endBreak(early, start - minute);
+    finishModule(early, start - minute);
+    assert(validExam(early));
+  }
+  assertEqual(early.finishedAt, start);
+});
+
 test('corrupt exam data, out-of-range question indices and altered routes fail validation', () => {
   assertThrows(() => createExam('C', start));
   assertThrows(() => getItems('A', 0, 'standard'));
@@ -194,16 +211,22 @@ test('corrupt exam data, out-of-range question indices and altered routes fail v
   finishModule(exam, start);
   for (const edit of [
     e => { e.deadline = null; },
+    e => { e.deadline = start; },
+    e => { e.timerHidden = 'no'; },
     e => { e.phase = 'complete'; },
     e => { e.index = 2; },
     e => { e.modules[0].cursor = 27; },
     e => { e.modules[1].route = 'advanced'; },
     e => { e.modules[1].answers[1] = 'Z'; },
     e => { e.modules[1].crossed[2] = ['E']; },
+    e => { e.modules[1].crossed[2] = ['B', 'B']; },
+    e => { e.modules[1].crossed[2] = ['B']; e.modules[1].answers[2] = 'B'; },
     e => { e.modules[0].flags[-1] = true; },
     e => { e.modules[0].notes[1] = 'x'.repeat(1201); },
     e => { e.modules[0].highlights[1] = [{ start: 0, end: 3, color: 'red' }]; },
     e => { e.modules[0].highlights[0] = [{ start: 8, end: 3, color: 'blue' }]; },
+    e => { e.modules[0].highlights[0] = [{ start: 0, end: 9999, color: 'pink' }]; },
+    e => { e.modules[0].highlights[0] = [{ start: 1, end: 7, color: 'blue' }, { start: 4, end: 9, color: 'pink' }]; },
     e => { e.modules[0].answers.constructor = 'A'; },
   ]) {
     const damaged = copy(exam);
