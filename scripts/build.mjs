@@ -11,6 +11,8 @@ const output = resolve(root, 'dist');
 const publicFiles = [
   'index.html',
   'bank.html',
+  'exam.html',
+  'sheet.html',
   'practice.html',
   'progress.html',
   '404.html',
@@ -68,4 +70,4 @@ async function walk(directory) {
   }
 }
 await walk(output);
-console.log('Built dist/ with all five pages and validated local dependencies.');
+console.log('Built dist/ with all seven pages and validated local dependencies.');

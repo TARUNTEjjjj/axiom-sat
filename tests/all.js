@@ -15,3 +15,4 @@ import './geometry3d.test.js';
 import './practice.test.js';
 import './practice-sync.test.js';
 import './progress.test.js';
+import './exam.test.js';

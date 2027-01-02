@@ -58,6 +58,23 @@ test('linear-functions: exactly one choice reads the rate with the right directi
   }
 });
 
+test('linear-functions: battery levels use percent and linear rates use percentage points', () => {
+  const evaluation = linearFunctions.generate(createRng(41111327)).item;
+  assert(evaluation.stem.includes('85%'));
+  assert(evaluation.stem.includes('decreases by 2 percentage points for each hour'));
+  assertEqual(evaluation.answer, 'A');
+  assertEqual(evaluation.choices[0].text, '75');
+
+  // These published examples exercise slope and intercept interpretation.
+  for (const [seed, key] of [[44, 'A'], [20, 'C']]) {
+    const {item} = linearFunctions.generate(createRng(seed));
+    assertEqual(item.answer, key);
+    const rates = item.choices.filter(c => c.text.includes('for each'));
+    assert(rates.length > 0 && rates.every(c => c.text.includes('percentage points')));
+    assert(item.choices.some(c => c.text.includes('%')));
+  }
+});
+
 test('linear-functions: every evaluate choice makes sense in the story', () => {
   for (let seed = 0; seed < SEEDS; seed++) {
     const { item, params } = linearFunctions.generate(createRng(seed));

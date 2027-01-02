@@ -4,6 +4,7 @@ import { answerText } from '../../schema.js';
 
 const KINDS = ['slope', 'intercept', 'evaluate'];
 
+const percentagePoints = (v) => plural(v, 'percentage point');
 const gallons = (v) => plural(v, 'gallon');
 
 // Every context is a quantity f(x) = mx + b: a starting value b that changes by m
@@ -134,10 +135,11 @@ const CONTEXTS = [
       `The function f(x) = ${eq} gives the battery charge, as a percent, after the video has played for x hours.`,
     words: (m, b) =>
       `The battery of a tablet is at ${fmtPct(b)} when a video starts to play, and the charge decreases by ` +
-      `${fmtPct(m)} for each hour of play. The function f gives the battery charge, as a percent, after the video ` +
+      `${percentagePoints(m)} for each hour of play. The function f gives the battery charge, as a percent, after the video ` +
       'has played for x hours.',
     quantity: 'the battery charge',
     fmt: fmtPct,
+    fmtRate: percentagePoints,
     each: 'hour of play',
     wrongEach: 'minute of play',
     start: (v) => `The battery charge is ${fmtPct(v)} when the video starts to play.`,
@@ -168,9 +170,10 @@ const draw = (rng, [lo, hi, step]) => step * rng.int(lo, hi);
 const capitalize = (text) => text[0].toUpperCase() + text.slice(1);
 const lowerFirst = (text) => text[0].toLowerCase() + text.slice(1);
 
-// "The total charge increases by $25 for each hour of work."
+// Battery level is a percentage, but a linear change measures percentage points.
+const rateUnit = (ctx, value) => (ctx.fmtRate ?? ctx.fmt)(value);
 const rateText = (ctx, v, up, each) =>
-  `${capitalize(ctx.quantity)} ${up ? 'increases' : 'decreases'} by ${ctx.fmt(v)} for each ${each}.`;
+  `${capitalize(ctx.quantity)} ${up ? 'increases' : 'decreases'} by ${rateUnit(ctx, v)} for each ${each}.`;
 
 // The value after one unit of x, a common misreading of the constant term.
 const afterOneText = (ctx, v) => `${capitalize(ctx.quantity)} after 1 ${ctx.each} is ${ctx.fmt(v)}.`;
@@ -274,7 +277,7 @@ export default {
       const expected = m * x + b;
       return (
         expected === value &&
-        item.stem.includes(ctx.fmt(Math.abs(m))) &&
+        item.stem.includes(rateUnit(ctx, Math.abs(m))) &&
         item.stem.includes(ctx.fmt(b)) &&
         item.stem.includes(`f(${x})`) &&
         text === fmtComma(expected)
@@ -283,7 +286,7 @@ export default {
     if (!item.stem.includes(`f(x) = ${fmtLinear(m, b)}`)) return false;
     if (kind === 'intercept') return text === ctx.start(b) && text.includes(ctx.fmt(b));
     return (
-      text.includes(`by ${ctx.fmt(Math.abs(m))} for each ${ctx.each}.`) &&
+      text.includes(`by ${rateUnit(ctx, Math.abs(m))} for each ${ctx.each}.`) &&
       text.includes(m > 0 ? 'increases' : 'decreases')
     );
   },

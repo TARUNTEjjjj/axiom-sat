@@ -17,6 +17,9 @@ import { parseSpr, sprEquals } from '../src/questions/spr.js';
 // offered a choice next to the key, and circles seed 99 offered the run π, 2π, 3π,
 // 4π. Every key and its letter are unchanged, so saved answers grade the same, but a
 // saved wrong letter on these seeds now names a different value in review.
+// 2027-01-02: the battery rate in 23 linear-functions items now uses percentage
+// points per unit of time. All 3,800 legacy items match the previous baseline
+// after substituting the old rate wording. IDs, choices' order and keys are stable.
 const LEGACY_IDS = [
   'advanced.expressions',
   'advanced.function-values',
@@ -38,7 +41,7 @@ const LEGACY_IDS = [
   'psda.probability',
   'psda.ratios',
 ];
-const LEGACY_HASH = '4c9b1695c6bd14545f5f940683c868f78731b45b0b9a71bb503880e2cf5ac078';
+const LEGACY_HASH = '3a28658b723dd059be2aaf9b238c5745b2db5e3a95c7cf756f8e75c0f1a714d3';
 // Templates published later are pinned one by one, so a release can add templates
 // without re-baselining these. The challenge templates from e405b1c were captured from
 // 23a84e7 with one explanation-only fix: quadratic-from-points no longer writes a zero
